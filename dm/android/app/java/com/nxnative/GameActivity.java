@@ -295,7 +295,15 @@ public final class GameActivity extends NativeActivity implements InputManager.I
         }, "live shaders");
         t.setPriority(Thread.MIN_PRIORITY); t.setDaemon(true); t.start();
     }
-    @Override protected void onResume() { super.onResume(); check(); displayMode(); gyro(); batteryOn(); }
+    @Override protected void onResume() { super.onResume(); check(); displayMode(); gyro(); batteryOn(); osSaver(); }
+    // The phone's own battery saver (Android's, not the menu's Power setting): makers cap the CPU and GPU clocks under it, and nothing told the player (Galar #458:
+    //   a Dimensity 8300's three Cortex-A715s held under the little cores' clock, 15 fps). Said once a session, when the game comes to the front with it on
+    private boolean osSaverSaid;
+    private void osSaver() {
+        if (osSaverSaid) return; android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+        if (pm == null || !pm.isPowerSaveMode()) return; osSaverSaid = true;
+        android.widget.Toast.makeText(this, T.t(this, "The phone's battery saver is on: it slows the CPU and GPU, so the game runs slower. Turn it off for full speed"), android.widget.Toast.LENGTH_LONG).show();
+    }
     // Calls (Keep playing in the background is the default, so a call did not pause the game): the audio mode, read every second without any permission; ringing,
     //   in a call or a voice / video call in another app pause the game and its sound until it ends
     private boolean callWas; private final android.os.Handler callH = new android.os.Handler(android.os.Looper.getMainLooper());
