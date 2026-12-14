@@ -188,6 +188,9 @@ static int g_cam_pct = -1, g_cam_stick = -1, g_rs_off = -1;
 static int cam_pct(void) { if (g_cam_pct < 0) { const char *e = getenv("DM_TOUCH_CAM_SENS"); int v = e ? atoi(e) : 100; g_cam_pct = v < 25 || v > 300 ? 100 : v; } return g_cam_pct; }
 static int cam_stick(void) { if (g_cam_stick < 0) { const char *e = getenv("DM_TOUCH_CAMERA"); g_cam_stick = e && !strcmp(e, "stick"); } return g_cam_stick; }
 int rs_off(void) { if (g_rs_off < 0) { const char *e = getenv("DM_TOUCH_RSTICK"); g_rs_off = e && !strcmp(e, "off"); } return g_rs_off; }
+// The on-screen right stick tilts from where the thumb landed, as the left one does, not from its drawn centre: a thumb landing right of the centre turned the
+//   camera by itself for as long as it rested there (Galar #467). DM_TOUCH_RSTICK_REL=0: the offset from the drawn centre, as before
+static int rs_rel(void) { static int v = -1; if (v < 0) { const char *e = getenv("DM_TOUCH_RSTICK_REL"); v = !(e && !strcmp(e, "0")); } return v; }
 static int ctl_off(int c) { return ((c == C_L3 || c == C_R3) && !l3r3_on()) || ((c == C_RSTICK || c == C_R3) && rs_off()); }   // left out entirely, the layout editor too
 static int hit(int c, float x, float y, float slack) {
     const ctl *k = &g_c[c]; float dx = x - k->cx, dy = y - k->cy, r = k->r * slack;
@@ -360,7 +363,8 @@ static void recompute_locked(void) {
             if (d > r) { dx *= r / d; dy *= r / d; }
             float nx = dx / r, ny = -dy / r; if (nx * nx + ny * ny < 0.12f * 0.12f) nx = ny = 0;   // dead zone
             lx = nx; ly = ny; stick = 1; g_knob_x = g_stick_x + dx; g_knob_y = g_stick_y + dy; }
-        else if (c == C_RSTICK) { const ctl *k = &g_c[C_RSTICK]; float r = k->r, dx = g_ptr[i].x - k->cx, dy = g_ptr[i].y - k->cy, d = sqrtf(dx * dx + dy * dy);
+        else if (c == C_RSTICK) { const ctl *k = &g_c[C_RSTICK]; float r = k->r, bx = rs_rel() ? g_ptr[i].x0 : k->cx, by = rs_rel() ? g_ptr[i].y0 : k->cy;
+            float dx = g_ptr[i].x - bx, dy = g_ptr[i].y - by, d = sqrtf(dx * dx + dy * dy);
             if (d > r) { dx *= r / d; dy *= r / d; }
             float nx = dx / r, ny = -dy / r; if (nx * nx + ny * ny < 0.12f * 0.12f) nx = ny = 0;
             rx = nx; ry = ny; rstick = 1; g_rknob_x = k->cx + dx; g_rknob_y = k->cy + dy; }
