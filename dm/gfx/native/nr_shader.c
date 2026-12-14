@@ -1136,15 +1136,29 @@ static void pso_publish(uint32_t h, const nr_pkey *k, VkPipeline p) {
     pent *e = calloc(1, sizeof *e); e->k = *k; e->p = p; e->last = pso_now1(); e->next = g_ps[h]; g_ps[h] = e; g_npso++;   // (a pipeline counts as used when it is built: pso_lru.h)
     pthread_mutex_unlock(&g_shmu);
 }
+// Mali: a pipeline the cap destroyed (nr_pso_evict: unused for 30 s) that a draw needs again is made on the drawing thread from the pipeline cache (~2.6 ms on a
+//   Mali-G615) instead of queued with its draws left out until the worker gets to it: Sword / Shield keep ~810-850 in use against the cap's 800, and on area
+//   changes the ones destroyed come back (Galar #469: 1218 made in the background in 14 min, 15819 draws left out, patches of the scene missing). At most
+//   DM_NR_PSO_REBUILD_SYNC a present (default 4 on Arm's Mali, 0 elsewhere), the rest through the worker as before. DM_NR_PSO_REBUILD_SYNC=0: as 1.1.12
+static uint8_t g_pso_gone[PHASH];   // (a bit per key hash: destroyed by the cap once; a collision only makes one more here, within the allowance)
+static uint64_t g_rb_at, g_rb_sync; static int g_rb_n;   // (under g_shmu)
+static int rebuild_sync_max(void) { static int v = -1; if (v < 0) { const char *e = getenv("DM_NR_PSO_REBUILD_SYNC"); v = e && *e ? atoi(e) : N.props.vendorID == 0x13B5 ? 4 : 0;
+    if (v < 0) v = 0; if (v) NLOG("pipelines the cap destroyed: up to %d a frame made again at once, their draws not left out (DM_NR_PSO_REBUILD_SYNC)", v); } return v; }
+static int rebuild_now(uint32_t kh) {   // (under g_shmu) 1: one the cap destroyed, made here within this present's allowance
+    if (!(g_pso_gone[(kh >> 3) % PHASH] >> (kh & 7) & 1) || !rebuild_sync_max()) return 0;
+    uint64_t now = pso_now1(); if (now != g_rb_at) { g_rb_at = now; g_rb_n = 0; }
+    if (g_rb_n >= rebuild_sync_max()) return 0;
+    g_rb_n++; g_rb_sync++; return 1;
+}
 static VkPipeline nr_pso_find(const nr_pkey *k) {
-    uint32_t h = key_hash(k) % PHASH;
+    uint32_t kh = key_hash(k), h = kh % PHASH;
     pthread_mutex_lock(&g_shmu);
     for (pent *e = g_ps[h]; e; e = e->next) if (!memcmp(&e->k, k, sizeof *k)) {
         e->last = pso_now1();   // (the cap: its last use)
         int pend = __atomic_load_n(&e->pending, __ATOMIC_ACQUIRE); VkPipeline p = __atomic_load_n(&e->p, __ATOMIC_ACQUIRE); pthread_mutex_unlock(&g_shmu);
         if (pend && !t_prewarm) { __atomic_add_fetch(&g_async_skipped, 1, __ATOMIC_RELAXED); async_report(); }
         return pend ? VK_NULL_HANDLE : p; }
-    if (!t_prewarm && !k->tfcap && async_on()) {   // a miss on a drawing thread: the worker makes it, this draw is left out
+    if (!t_prewarm && !k->tfcap && async_on() && !rebuild_now(kh)) {   // a miss on a drawing thread: the worker makes it, this draw is left out (one the cap destroyed: made here)
         pent *e = calloc(1, sizeof *e); e->k = *k; e->pending = 1; e->next = g_ps[h]; g_ps[h] = e; g_npso++;
         pthread_mutex_unlock(&g_shmu);
         if (async_push(k)) { __atomic_add_fetch(&g_async_skipped, 1, __ATOMIC_RELAXED); async_report(); return VK_NULL_HANDLE; }
@@ -1205,13 +1219,14 @@ void nr_pso_evict(void) {   // nr_exec.c nr_exec_frame_end, at each present
     for (uint32_t i = 0; i < drop; i++) { pent *e = P[L[i].id]; e->pending = 2; }   // (marked: unlinked below)
     uint32_t gone = 0;
     for (int h = 0; h < PHASH; h++) { pent **pp = &g_ps[h]; while (*pp) { pent *e = *pp; if (e->pending == 2) { *pp = e->next;
+        { uint32_t kh = key_hash(&e->k); g_pso_gone[(kh >> 3) % PHASH] |= (uint8_t)(1u << (kh & 7)); }   // (rebuild_now)
         if (g_npdead == g_cpdead) { g_cpdead = g_cpdead ? 2 * g_cpdead : 256; g_pdead = realloc(g_pdead, g_cpdead * sizeof *g_pdead); }
         g_pdead[g_npdead++] = (pso_dead){ e->p, now }; free(e); g_npso--; gone++; } else pp = &e->next; } }
     if (gone) atomic_fetch_add_explicit(&g_pso_evgen, 1, memory_order_release);
     pthread_mutex_unlock(&g_shmu);
     free(L); free(P);
     if (gone) { g_pso_evicted += gone; if (gr_pipes_gone) gr_pipes_gone();
-        NLOG("pipelines kept: %u of %u left (%u destroyed, %llu so far)", live - gone, live, gone, (unsigned long long)g_pso_evicted); }
+        NLOG("pipelines kept: %u of %u left (%u destroyed, %llu so far; %llu made again at once)", live - gone, live, gone, (unsigned long long)g_pso_evicted, (unsigned long long)g_rb_sync); }
 }
 VkPipeline nr_cpso_get(nr_prog *pr) {
     if (pr->cpipe || !pr->sh[5]) return pr->cpipe;
