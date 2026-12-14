@@ -574,6 +574,15 @@ def flat_normals(a, log=None):
     open(os.path.join(dst, 'done'), 'w').write(names + '\n')
     if own: print('DONE', flush=True)
 
+def chain_compat():   # older chains whose packs this app still takes (the profile's dmsh_chain_compat.h, as build_apk.py writes them into assets/shader_chain for
+    #   SetupActivity.chainCurrent): their output for this game is byte-identical, so captured or mod shaders translated now merge into such a pack as they are.
+    #   Before, a 1.0 setup (bc2f6b2e5f0d) counted as current at the launcher but every capture merge refused it and asked for a new setup (Galar #465)
+    if os.environ.get('DM_SETUP_CHAIN_COMPAT', '1') == '0': return []
+    try: h = PROFILE.table('dmsh_chain_compat.h')
+    except Exception: return []
+    if not h.is_file(): return []
+    return [ln.split('"')[1] for ln in h.read_text().splitlines() if ln.startswith('#define DMSH_CHAIN_COMPAT ') and ln.split('"')[1]]
+
 def pak_keys(path):   # the keys an NXSP shader pack holds, and its chain version
     with open(path, 'rb') as f:
         h = f.read(28)
@@ -675,7 +684,7 @@ def mod_shaders(a):
     if not roots: print('DONE', flush=True); return
     chain = subprocess.run([py, chain_tool('dmsh_chain.py')], capture_output=True, text=True, env=env).stdout.strip()
     pak = os.path.join(a.out, 'shaders.pak'); have, pchain = pak_keys(pak)
-    if pchain != chain: raise RuntimeError(f'the shader pack is version {pchain}, this app makes {chain}: set the game up again')
+    if pchain != chain and pchain not in chain_compat(): raise RuntimeError(f'the shader pack is version {pchain}, this app makes {chain}: set the game up again')
     mw = os.path.join(a.work, 'mods'); shutil.rmtree(mw, ignore_errors=True)
     pkg, cache = os.path.join(mw, 'pkg'), os.path.join(mw, 'shader_cache'); vk, built = os.path.join(mw, 'vk', 'b-' + chain), os.path.join(cache, 'b-' + chain)
     smap, facts, pairs = (os.path.join(mw, f) for f in ('map.tsv', 'facts.tsv', 'pairs.tsv'))
@@ -758,7 +767,7 @@ def captures(a):
         if r.returncode: raise RuntimeError(f'{os.path.basename(str(cmd[1]))} failed ({r.returncode}): see {log.name}')
     chain = subprocess.run([py, chain_tool('dmsh_chain.py')], capture_output=True, text=True, env=env).stdout.strip()
     pak = os.path.join(a.out, 'shaders.pak'); have, pchain = pak_keys(pak)
-    if pchain != chain: raise RuntimeError(f'the shader pack is version {pchain}, this app makes {chain}: set the game up again')
+    if pchain != chain and pchain not in chain_compat(): raise RuntimeError(f'the shader pack is version {pchain}, this app makes {chain}: set the game up again')
     slots = {}
     for ln in open(PROFILE.table('shader_map.tsv'), encoding='utf-8'):
         c = ln.rstrip('\n').split('\t')
