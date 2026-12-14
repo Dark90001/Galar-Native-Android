@@ -3182,7 +3182,9 @@ static long pre_budget_now(void) {
     return avail_kb >= 2621440 ? load_b : b;   // (2.5 GB)
 }
 void mtl_pre_stats(uint64_t *budget, uint64_t *queue) { *budget = atomic_load(&g_pre_full_budget); *queue = atomic_load(&g_pre_full_queue); }
-static int pre_on(void) { static int v = -1; if (v < 0) { const char *e = getenv("DM_VK_PREUPLOAD"); v = !(e && !strcmp(e, "0")); VLOG("packaged textures: %s", v ? "uploaded ahead by a worker as the game creates them" : "uploaded at their first use (DM_VK_PREUPLOAD=0)"); } return v; }
+// (PowerVR: off unless DM_VK_PREUPLOAD=1. Galar #462 / #472, BXM-8-256 on MediaTek's driver: within 30 s of each start the driver crashed freeing the worker's
+//   memory (PVRSRVDevMemXFreeVirtualRange on dm-texupload) or with its own state null (vkCmdEndRenderPass, libsrv_um), the worker busy beside the replay thread)
+static int pre_on(void) { static int v = -1; if (v < 0) { const char *e = getenv("DM_VK_PREUPLOAD"); v = e && *e ? strcmp(e, "0") != 0 : g_gpuid.vendor != VEN_IMG; VLOG("packaged textures: %s", v ? "uploaded ahead by a worker as the game creates them" : e && *e ? "uploaded at their first use (DM_VK_PREUPLOAD=0)" : "uploaded at their first use (PowerVR's default; DM_VK_PREUPLOAD=1: ahead by a worker)"); } return v; }
 // The worker's batch: its own command pool (no lock shared with the one-off uploads), a full barrier on both sides, submitted after what was submitted so far and waited
 //   for here. Held work is not flushed for it (a one-off upload did that each time): what it uploads is new images nothing has drawn yet
 static VkCommandPool g_pre_pool;
