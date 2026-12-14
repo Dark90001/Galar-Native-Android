@@ -338,6 +338,12 @@ public final class GameMenu {
             // Lowest: handheld mode with the game's 3D render scale capped (Pokémon Sword / Shield: the engine's hle_resscale.c; Scarlet / Violet have no such scale)
             { "lowest", t(a, "Lowest"), t(a, GameSettings.paldea(a) ? "Lowest: handheld mode, 3D at 960x540, coolest" : "Lowest: 3D at 960x540, coolest") } };
         choice(a, "DM_GRAPHICS", t(a, "Graphics"), GameSettings.paldea(a) || GameSettings.arceus(a) ? java.util.Arrays.copyOf(gfx, 4) : gfx);   // (Lowest: Sword / Shield's render scale only)
+        // which engine draws (android_main.c: DM_RENDERER, read once at start; "" = native unless nr_fallback.h's marker switched this phone to the older engine).
+        //   A player's pick stays in env.txt through updates, where the automatic switch is cleared by an update (a player's report, 12-14)
+        choice(a, "DM_RENDERER", t(a, "Graphics engine"), new String[][] {
+            { "", t(a, "Auto"), t(a, "Auto: the new renderer, or the older engine if the new one fails on this phone (from the next start)") },
+            { "native", t(a, "New"), t(a, "New: always the new renderer (from the next start)") },
+            { "old", t(a, "Older"), t(a, "Older: the engine from before the new renderer. Try it if the picture flickers or the game crashes with the new one. Some settings change with it (from the next start)") } });
         // Quality (docked) or Performance (handheld), live (android_main.c DM_DISPLAY_MODE); Sword / Shield keep TV mode and draw the 3D at 720p for Performance
         boolean galarMode = GameSettings.isShield(a) || "0100ABF008968000".equalsIgnoreCase(GameSettings.game(a)[0]);
         choice(a, "DM_DISPLAY_MODE", t(a, "Mode"), new String[][] { { "", t(a, "Auto"), t(a, "Auto: as the Graphics setting decides") },
