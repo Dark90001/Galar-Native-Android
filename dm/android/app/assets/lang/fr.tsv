@@ -493,8 +493,8 @@ the game's own (100 %)	celle du jeu (100 %)
 Normal	Normal
 Normal: as the game is made	Normal : comme le jeu est conçu
 Auto: as the game is made on a fast phone, lighter on the others (from the next start)	Auto : comme le jeu est conçu sur un téléphone rapide, plus léger sur les autres (au prochain démarrage)
-Low: softer shadows, lighter on the GPU (from the next start)	Basses : ombres plus douces, moins de charge GPU (au prochain démarrage)
-Lowest: soft shadows near you only, far shadows off: the lightest (from the next start)	Minimales : ombres douces seulement près de vous, pas d'ombres lointaines : le plus léger (au prochain démarrage)
+Low: blockier shadows up close (most visible on hair and faces), lighter on the GPU (from the next start)	Basses : ombres plus pixelisées de près (visible sur les cheveux et les visages), moins de charge GPU (au prochain démarrage)
+Lowest: blockier shadows near you only, far shadows off: the lightest (from the next start)	Minimales : ombres plus pixelisées seulement près de vous, pas d'ombres lointaines : le plus léger (au prochain démarrage)
 How far grass and field details are drawn (from the next start). Lower: lighter and cooler. Higher: more detail in the distance, heavier on the GPU.	Jusqu'où l'herbe et les détails du terrain sont affichés (au prochain démarrage). Moins : plus léger et plus frais. Plus : plus de détails au loin, plus de charge GPU.
 Lossless Scaling's frame generation can't run on this phone, so the app's own frame generation is used instead (see the log for why).	La génération d'images de Lossless Scaling ne peut pas tourner sur ce téléphone : celle de l'appli est utilisée à la place (le journal dit pourquoi).
 # the in-app updater (AppUpdater.java, About -> Updates)

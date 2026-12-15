@@ -378,8 +378,8 @@ public final class GameMenu {
         if (galarMode) {
             choice(a, "DM_SHADOWS", t(a, "Shadows"), new String[][] { { "", t(a, "Auto"), t(a, "Auto: as the game is made on a fast phone, lighter on the others (from the next start)") },
                 { "normal", t(a, "Normal"), t(a, "Normal: as the game is made") },
-                { "low", t(a, "Low"), t(a, "Low: softer shadows, lighter on the GPU (from the next start)") },
-                { "lowest", t(a, "Lowest"), t(a, "Lowest: soft shadows near you only, far shadows off: the lightest (from the next start)") } });
+                { "low", t(a, "Low"), t(a, "Low: blockier shadows up close (most visible on hair and faces), lighter on the GPU (from the next start)") },
+                { "lowest", t(a, "Lowest"), t(a, "Lowest: blockier shadows near you only, far shadows off: the lightest (from the next start)") } });
             slider(a, t(a, "Draw distance"), "DM_DRAW_DIST", 50, 200, 100, v -> v == 100 ? t(a, "the game's own (100 %)") : v + " %");
             note(a, t(a, "How far grass and field details are drawn (from the next start). Lower: lighter and cooler. Higher: more detail in the distance, heavier on the GPU."));
         }

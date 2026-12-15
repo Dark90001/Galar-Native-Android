@@ -240,13 +240,13 @@ Lossless Scaling: the in-between picture made by your own copy of Lossless Scali
 Low	低
 Low: 3D at about 600p, lighter	低：3D 约 600p，轻量化
 Low: handheld mode, 720p, lighter	低：掌机模式，720p，轻量化
-Low: softer shadows, lighter on the GPU (from the next start)	低：阴影更柔和，降低 GPU 负载（下次启动生效）
+Low: blockier shadows up close (most visible on hair and faces), lighter on the GPU (from the next start)	低：近处阴影更粗糙（头发和脸上较明显），降低 GPU 负载（下次启动生效）
 Lower specs	轻量化预设
 Lowest	最低
 Lowest: 3D at 960x540, coolest	最低：3D 为 960×540，发热最低
 Lowest: handheld mode, 3D at 960x540, coolest	最低：掌机模式，3D 为 960×540，发热最小
 Lowest: shorter draw distance and no shadows	最低：缩短渲染距离，关闭阴影
-Lowest: soft shadows near you only, far shadows off: the lightest (from the next start)	最低：仅近处有柔和阴影，关闭远景阴影，性能最优（下次启动生效）
+Lowest: blockier shadows near you only, far shadows off: the lightest (from the next start)	最低：仅近处有阴影（较粗糙），关闭远景阴影，性能最优（下次启动生效）
 Mali driver (PanVK) options	Mali 驱动（PanVK）选项
 Mali: a test switch in the settings (%s) overrides the white-screen fix	Mali：设置调试开关（%s）优先级高于白屏修复
 Mali: a test switch in the settings overrides the white-screen fix	Mali：设置中的调试开关优先级高于白屏修复
