@@ -25,7 +25,7 @@
 **Steps:**
 
 1. Install `GalarNative-v1.1.apk` from [Releases](https://github.com/simipoB/Galar-Native-Android/releases/latest).
-2. Open the app and tap **Choose game files**. Pick the base game, the 1.3.2 update and any DLC (`.nsp` or `.xci`). You can pick them all at once. Compressed files (`.nsz`, `.xcz`) must be decompressed first.
+2. Open the app and tap **Choose game files**. Pick the base game, the 1.3.2 update and any DLC (`.nsp` or `.xci`). You can pick them all at once. Compressed files (`.nsz`, `.xcz`) must be decompressed first. A dump from a Switch 2 console in one `.nup` file works too: choose it alone. It needs no keys.
 3. Tap **Choose keys** and pick your `prod.keys` (add `title.keys` if your dump needs it). Your keys stay in the app's private storage and are never uploaded.
 4. Tap **Set up the game**. Setup detects Sword or Shield from your files. When it finishes, the game starts.
 
