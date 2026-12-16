@@ -67,7 +67,7 @@ final class DebugBundle {
             file(z, "logs/log.txt", new File(dir, "log.txt"));
             file(z, "logs/log.prev.txt", new File(dir, "log.prev.txt"));
             file(z, "logs/setup.log", new File(new File(dir, "setup_work"), "setup.log"));
-            for (String n : new String[] { "boot_state", "safe_start", "gpu.txt", "notice.txt", "ready", "captures_done" }) file(z, "logs/" + n, new File(dir, n));
+            for (String n : new String[] { "boot_state", "safe_start", "gpu.txt", "notice.txt", "ready", "captures_done", "touch_test.txt" }) file(z, "logs/" + n, new File(dir, n));
             file(z, "logs/save_place.txt", new File(GameSettings.saveRoot(c), "save_place.txt"));   // (the chosen player's: Profiles)
             loadProfiles(c, z);
             exits(c, z);

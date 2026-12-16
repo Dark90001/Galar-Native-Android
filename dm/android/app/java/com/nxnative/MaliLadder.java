@@ -35,6 +35,8 @@ final class MaliLadder {
             else if ("egg-on".equals(k)) t = T.t(a, "Auto egg-walk on: get on the bike; any button stops it");
             else if ("egg-off".equals(k)) t = T.t(a, "Auto egg-walk off");
             else if ("den-reroll".equals(k)) t = T.t(a, "Den reroll: a day on, out of the lobby and back to the den");
+            else if ("heat".equals(k)) t = GameSettings.arceus(a) ? T.t(a, "The phone is hot: the picture is lighter until it cools.")   // (Legends: Arceus: no Power setting in its menu)
+                : T.t(a, "The phone is hot: the picture is lighter until it cools. Battery saver (☰ → Performance → Power) keeps it cooler.");
             else if ("mali-env".equals(k)) {
                 StringBuilder names = new StringBuilder();
                 for (String e : kn[1].split(",")) {
