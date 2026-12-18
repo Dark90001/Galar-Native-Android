@@ -96,7 +96,7 @@ static void layout_apply(float w, float h) {
 static float g_size = -1;
 static float size_k(void) { if (g_size < 0) { const char *e = getenv("DM_TOUCH_SIZE"); float v = e ? (float)atof(e) : 100.0f; g_size = (v < 80 || v > 130 ? 100.0f : v) / 100.0f; } return g_size; }
 static void sel_to_win(float lx, float ly, float *x, float *y);
-// L3 / R3 on screen: an option (DM_TOUCH_L3R3=on, Controls → Touch controls), off by default: Sword and Shield hardly use them. -1: not read yet
+// L3 / R3 on screen: enabled by default for Sword / Shield (the left stick click whistles); DM_TOUCH_L3R3=off opts out. Other games keep their existing default. -1: not read yet
 // Legends: Arceus's own moves on the existing controls (touch-first games only, GESTURES_ON; the buttons are the game's, from its own help text and HUD guide table):
 //   edge-run (DM_TOUCH_EDGE_RUN, on by default): the thumb pushed past the stick's ring (1.25 x its radius) presses the left stick once (Dash, the guide table's
 //   DASH prompt), again only after it has come back inside (0.6 x); ride swipe (DM_TOUCH_RIDE_SWIPE, on by default): + acts on release, a sideways swipe on it is
@@ -108,7 +108,7 @@ static int g_edge_run = -1, g_ride_swipe = -1;
 static int edge_run(void) { if (g_edge_run < 0) { const char *e = getenv("DM_TOUCH_EDGE_RUN"); g_edge_run = ARC_MOVES && GESTURES_ON && !(e && !strcmp(e, "off")); } return g_edge_run; }
 static int ride_swipe(void) { if (g_ride_swipe < 0) { const char *e = getenv("DM_TOUCH_RIDE_SWIPE"); g_ride_swipe = ARC_MOVES && GESTURES_ON && !(e && !strcmp(e, "off")); } return g_ride_swipe; }
 static int g_l3r3 = -1;
-static int l3r3_on(void) { if (g_l3r3 < 0) { const char *e = getenv("DM_TOUCH_L3R3"); g_l3r3 = e && !strcmp(e, "on"); } return g_l3r3; }
+static int l3r3_on(void) { if (g_l3r3 < 0) { const char *e = getenv("DM_TOUCH_L3R3"); const char *id = getenv("DM_PROGRAM_ID"); g_l3r3 = e ? !strcmp(e, "on") : id && (!strcasecmp(id, "01008DB008C2C000") || !strcasecmp(id, "0100ABF008968000")); } return g_l3r3; }
 // ZL / ZR on screen (DM_TOUCH_ZLZR, Controls -> Touch controls; Galar #356 #410): "" the game's default (profile key touch_zlzr) and the layout editor's choice,
 //   "on" shown, "off" hidden, whatever the saved layout says. -2: not read yet
 static int g_zlzr = -2;
