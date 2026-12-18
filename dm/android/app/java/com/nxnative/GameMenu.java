@@ -544,9 +544,11 @@ public final class GameMenu {
         // the sticks (touch_ui.c float_on): fixed where the layout puts them, or floating (the left one comes to the thumb; the right half drags the camera)
         choice(a, "DM_TOUCH_STICKS", t(a, "Sticks"), new String[][] { { "", t(a, "Fixed"), t(a, "Fixed: the sticks stay where they are drawn, as on Joy-Cons") },
             { "floating", t(a, "Floating"), t(a, "Floating: touch anywhere on the left half to move (the stick comes to your thumb); drag on the right half to turn the camera") } });
-        // L3 / R3 (pressing the sticks, touch_ui.c): off by default, Sword and Shield hardly use them (the left stick whistles in the Wild Area)
-        choice(a, "DM_TOUCH_L3R3", t(a, "L3 / R3 buttons"), new String[][] { { "", t(a, "Off"), t(a, "Off: no L3 / R3 on screen (a controller's stick buttons still work)") },
-                                                                             { "on", t(a, "On"), t(a, "On: L3 and R3 above the sticks (move them with Move the touch controls)") } });
+        // L3 / R3 (pressing the sticks, touch_ui.c): on by default for Sword / Shield; the left stick click whistles. Other games retain Off.
+        choice(a, "DM_TOUCH_L3R3", t(a, "L3 / R3 buttons"), new String[][] {
+            { "", t(a, GameSettings.galar(a) ? "On (recommended)" : "Off"), t(a, GameSettings.galar(a) ? "On: L3 and R3 above the sticks; L3 whistles in the Wild Area. Move them in Move the touch controls." : "Off: no L3 / R3 on screen (a controller's stick buttons still work)") },
+            { "on", t(a, "On"), t(a, "On: L3 and R3 above the sticks (move them with Move the touch controls)") },
+            { "off", t(a, "Off"), t(a, "Off: no L3 / R3 on screen (a controller's stick buttons still work)") } });
         // ZL / ZR on screen (touch_ui.c zlzr_pref, Galar #356 #410): the game's default, or always shown / hidden whatever the layout editor kept. Live
         choice(a, "DM_TOUCH_ZLZR", t(a, "ZL / ZR buttons"), new String[][] { { "", t(a, "Default"), t(a, "Default: as the game uses them (shown in Legends: Arceus and Scarlet / Violet), or as you set them in Move the touch controls") },
             { "on", t(a, "Show"), t(a, "Show: ZL and ZR above L and R") }, { "off", t(a, "Hide"), t(a, "Hide: no ZL / ZR on screen (a controller's still work)") } });
