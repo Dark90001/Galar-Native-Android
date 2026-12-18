@@ -6,6 +6,9 @@
 
 **Pokémon Sword and Shield (Switch, update 1.3.2) running natively on Android.** This is not emulation. The game's own ARM64 code runs on the phone, and its graphics are drawn by a native Vulkan renderer.
 
+> [!CAUTION]
+> **This project is discontinued.** 1.1.16 (December 18, 2026) is the last release: there will be no more updates or fixes. The app, its releases and the code stay available as they are. Thank you for playing and for every report.
+
 > [!NOTE]
 > **Version 1.1** is current: [download it](https://github.com/simipoB/Galar-Native-Android/releases/latest). It adds a new native Vulkan renderer, a steady 40 fps on 120 Hz screens and a 60 fps Turbo button. It was tested on a Galaxy S25+ (Snapdragon 8 Elite, Adreno 830). Other phones may behave differently: see [Compatibility](#compatibility).
 
@@ -24,7 +27,7 @@
 
 **Steps:**
 
-1. Install the newest `GalarNative-v<version>.apk` (for example `GalarNative-v1.1.15.apk`) from [Releases](https://github.com/simipoB/Galar-Native-Android/releases/latest).
+1. Install the newest `GalarNative-v<version>.apk` (for example `GalarNative-v1.1.16.apk`) from [Releases](https://github.com/simipoB/Galar-Native-Android/releases/latest).
 2. Open the app and tap **Choose game files**. Pick the base game, the 1.3.2 update and any DLC (`.nsp` or `.xci`). You can pick them all at once. Compressed files (`.nsz`, `.xcz`) must be decompressed first. A dump from a Switch 2 console in one `.nup` file works too: choose it alone. It needs no keys.
 3. Tap **Choose keys** and pick your `prod.keys` (add `title.keys` if your dump needs it). Your keys stay in the app's private storage and are never uploaded.
 4. Tap **Set up the game**. Setup detects Sword or Shield from your files. When it finishes, the game starts.
