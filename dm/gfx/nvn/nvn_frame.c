@@ -608,6 +608,7 @@ static nvn_fstep g_fs;   // present thread only
 static _Atomic int g_fs_k;   // the hold presentation follows (0 = not decided yet)
 // Shield's high frame rate (loader.c fps_patch, DM_FPS_TARGET): the same controller with slots of 1 / dm_step_hz, the step going into the game's own step word
 __attribute__((weak)) int dm_step_hz; __attribute__((weak)) uint8_t *dm_step_word;   // graphics unit tests have no loader
+int dm_photo_step_hold(void) __attribute__((weak));   // photo.c: the world paused, the step word is photo mode's
 __attribute__((weak)) int dm_fps_live;   // loader.c: the live target, 30 or 60 (0: not live); the menu changes it while playing
 static int vstep_on(void) { return &dm_step_hz && dm_step_hz > 0 && &dm_step_word && dm_step_word && !dm_detclock_enabled(); }
 static int live_fps(void) { return &dm_fps_live ? __atomic_load_n(&dm_fps_live, __ATOMIC_RELAXED) : 0; }
@@ -739,7 +740,8 @@ static void vstep_tick(const win_t *o) {
     // 12-10 (the owner: "60 fps isn't supposed to break the game, match it, not double it"): turbo is 60 fps at the game's real speed, the step follows the hold
     if (turbo) mult = g_vs.k >= 1 && g_vs.k <= 4 ? g_vs.k : 1;
     uint32_t ns = (uint32_t)((1000000000ull * (uint64_t)mult + (uint64_t)dm_step_hz - 1) / (uint64_t)dm_step_hz);
-    { static uint32_t last; if (ns != last) { dm_guest_write_prepare(dm_step_word, 4); __atomic_store_n((uint32_t *)dm_step_word, ns, __ATOMIC_RELAXED); last = ns;
+    // (photo mode's pause, photo.c: the word holds its paused step meanwhile; this one is written again once it lets go)
+    { static uint32_t last; if (dm_photo_step_hold && dm_photo_step_hold()) last = 0; else if (ns != last) { dm_guest_write_prepare(dm_step_word, 4); __atomic_store_n((uint32_t *)dm_step_word, ns, __ATOMIC_RELAXED); last = ns;
           LOG("[nvn] game step: %.2f ms a frame%s", ns / 1e6, turbo ? " (turbo: 60 fps, real speed)" : atomic_load(&dm_fps_dyn) ? " (Dynamic: the step follows the hold)" : ", as the 60 FPS mod"); } }
     atomic_store(&g_fs_k, g_vs.k); held[g_vs.k]++;
     // game speed (12-11): the game time handed out (each frame's step) against real time since the last line: 1.000 = the world at its real speed at 60 / 40 / 30
