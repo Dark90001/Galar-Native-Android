@@ -1,6 +1,6 @@
 # Troubleshooting Galar Native
 
-What to do when Pokémon Sword and Shield doesn't start, looks wrong or runs badly on your phone. Written for Galar Native **1.1.13**.
+What to do when Pokémon Sword and Shield doesn't start, looks wrong or runs badly on your phone. Written for Galar Native **1.1.15**.
 
 Galar Native's issue page is closed, so this page is the main help. Work through **First steps** before anything else, then find your phone's graphics chip below.
 
@@ -114,8 +114,8 @@ Use the phone's own driver: Turnip and PanVK don't run on Xclipse.
 | --- | --- |
 | Dynamax closes the game on some phones | A known problem (#211). Save before Max Raid Battles and gym battles. |
 | Wild Area water looks darker than on the Switch | A known difference. Nothing to fix on your side. |
-| Local play (link battles, trades, Max Raids) is not offered | Turn mods off: local play only works with the unmodified game. Everyone needs the same game version. |
-| A DLC area is missing | Setup needs each DLC's RomFS in a folder named with its title ID (Sword `0100ABF008969001` / `…9002`, Shield `01008DB008C2D001` / `…D002`) or its number (`1`, `2`). Run setup again with the DLC added. |
+| Local play (link battles, trades, Max Raids) is not offered | Local play is off by default: turn it on in ☰ → Online → **Local play**. Turn mods and cheats off: local play only works with the unmodified game. Everyone needs the same game version. |
+| A DLC area is missing | Run setup again and choose the DLC `.nsp` files together with the base game and the 1.3.2 update. Setup unpacks the DLC itself. |
 
 ## Mods and cheats
 
@@ -126,11 +126,11 @@ Use the phone's own driver: Turnip and PanVK don't run on Xclipse.
 
 ## The older engine
 
-If the picture is wrong or the game crashes with the new renderer and nothing above helps, the older engine is still included. Add the line `DM_RENDERER=old` to `env.txt` in `Android/data/com.nxnative.pokemonshield/files`, then restart the game. Remove the line to go back. The app also switches by itself on phones where the new renderer can't run.
+If the picture is wrong or the game crashes with the new renderer and nothing above helps, the older engine is still included: ☰ → Performance → **Graphics engine** → **Older**, then restart the game. **Auto** goes back. If the game doesn't get far enough to open ☰, add the line `DM_RENDERER=old` to `env.txt` in `Android/data/com.nxnative.pokemonshield/files` (for Sword, in its `0100ABF008968000` folder there) and restart the game; remove the line to go back. The app also switches by itself on phones where the new renderer can't run.
 
 ## If nothing helps
 
-☰ → System → **Make a debug report** saves your logs and your phone's GPU and driver details in one ZIP in `Download/`. It contains no game files or saves. Give it to someone helping you, for example in a community thread about Galar Native. If the app opens a GitHub page afterwards, you can close it: the issue page is closed, and the ZIP is already saved.
+☰ → System → **Make a debug report** saves your logs and your phone's GPU and driver details in one ZIP in `Download/` (`PokemonShield-debug-report.zip` or `PokemonSword-…`), and the app shows where it saved it. It contains no game files or saves. Give it to someone helping you, for example in a community thread about Galar Native.
 
 The logs are also in `Documents/Galar Native/Logs/` (`PokemonShield-log.txt` or `PokemonSword-log.txt`). After a crash, the `…-log-previous.txt` file is the run that crashed.
 

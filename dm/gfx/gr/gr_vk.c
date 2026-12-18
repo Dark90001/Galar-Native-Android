@@ -752,6 +752,43 @@ static uint32_t ubo_word(gr_vk_cb *c, const gr_bindings *B, int st, int reg, int
     return h;
 }
 static uint32_t g_draw_binst, g_dispatch_dim[3]; static int g_logdraw; static uint64_t g_ndraw;
+// DM_NR_WATCH_FS=<fragment shader key>[,<key>...] or =water (diagnosis, off unless set): the first 3 draws of each such fragment shader log their pass, depth /
+//   blend state and every texture they read (format, aspect, size, scale, whether it is an attachment of the open pass, the sampler's filter / compare / wrap),
+//   to see what the Switch's draw got that ours did not. "water": Sword / Shield's field water shaders (each area pack's water material reading GfLibSceneDepth /
+//   GfLibSceneColor; keys from galar-re shader_map.tsv): the Wild Area's are cf1acff6b8349426 (a_wr0101 water01_1 / _2 / _3), 327ff5437d1a4306 (its river),
+//   b75da84cc260159b, 9ffadebf7249f9ea, 131329ec5b8fdf3f, 4e2f9c7b6a75724c, ace8f018e2244759, bf72371ed3f2eafe (a_wr0201), 53aadfa84fb12165 (a_wr0301)
+static const char *const WATER_FS[] = { "cf1acff6b8349426", "327ff5437d1a4306", "b75da84cc260159b", "9ffadebf7249f9ea", "131329ec5b8fdf3f", "4e2f9c7b6a75724c", "ace8f018e2244759",
+    "bf72371ed3f2eafe", "53aadfa84fb12165", "d0b8eb75a8ad8deb", "3951d02a56178397", "d62ea8ea6bbf5890", "a0c85faa74e83e86", "e8543854267f4f87", "a6600eabb08cb812",
+    "1d8da48f7a392111", "3c609e7b8cb7e136", "8c02abb9efb29975", "728e701d82cd2c00", "1459b39368bb62e7", "1a1699e07b7ae9a2", "466c57b06993a1f2", "8c5cc9097c49800b", NULL };
+static int g_watch_now;   // (this draw is watched: stage_writes logs its textures)
+static int watch_fs(const char *hex) {
+    static const char *list = (const char *)1; if (list == (const char *)1) list = getenv("DM_NR_WATCH_FS");
+    if (!list || !*list || !hex) return 0;
+    if (!strcmp(list, "water")) { for (int i = 0; WATER_FS[i]; i++) if (!strncmp(hex, WATER_FS[i], 16)) return 1; return 0; }
+    const char *p = strstr(list, hex); return p && (p == list || p[-1] == ',');
+}
+static int watch_draw(const nr_prog *pr, const nr_pkey *k, const gr_draw_state *S) {
+    const char *fs = pr->sh[1] ? pr->sh[1]->hex : NULL; if (!watch_fs(fs)) return 0;
+    static struct { char h[17]; int n; } seen[64]; static int nseen; int i = 0;
+    for (; i < nseen; i++) if (!strncmp(seen[i].h, fs, 16)) break;
+    if (i == nseen) { if (nseen == 64) return 0; snprintf(seen[nseen].h, 17, "%.16s", fs); seen[nseen++].n = 0; }
+    if (seen[i].n++ >= 3) return 0;
+    blend_st b0; uint64_t bb = k->blend[0]; memcpy(&b0, &bb, sizeof b0);
+    NLOG("[watch] draw %llu fs %.16s vs %.16s: target fmt %u depth fmt %u (pass %ux%u%s%s%s), depth test %u write %u func %u, range %g..%g, blend en %#x rt0 src %u dst %u eq %u / a src %u dst %u eq %u, mask %#x, blend colour %g %g %g %g",
+        (unsigned long long)g_ndraw, fs, pr->sh[0] ? pr->sh[0]->hex : "-", k->cfmt[0], k->dfmt, P.w, P.h, P.scaled ? ", scaled" : "", P.dsw ? ", depth written in it" : "", P.dsr ? ", its depth sampled" : "",
+        k->dt, k->dw, k->dcmp, S->dr[0][0], S->dr[0][1], k->blend_en, (unsigned)b0.src_rgb, (unsigned)b0.dst_rgb, (unsigned)b0.eq_rgb, (unsigned)b0.src_a, (unsigned)b0.dst_a, (unsigned)b0.eq_a, k->chmask & 0xfff,
+        S->blend_color[0], S->blend_color[1], S->blend_color[2], S->blend_color[3]);
+    return 1;
+}
+static void watch_tex(int st, const spv_res *r, int tid, int sid, VkImageView v) {
+    nr_img *x = tid ? nr_tex_img(tid) : NULL; tex_t t; view_t vv; int hv = 0; int ok = tid && nr_treg(tid, &t, &vv, &hv); samp_par sp; int hs = nr_samp_par(sid, &sp);
+    int att = -1; if (x) for (int q = 0; q < 9; q++) if (P.open && P.ax[q] && (P.ax[q] == x || P.ax[q]->mem == x->mem)) att = q;
+    NLOG("[watch]   st %d %s (shadow %d, dim %d): tid %d nvn fmt %#x view fmt %#x swz %s%#x, vk fmt %d aspect %#x %ux%u lv %u lay %u%s%s%s; sampler %d: %s min %u mag %u cmp %u/%u wrap %u %u lod %g..%g bias %g border %g %g %g %g",
+        st, r->name, r->depth, r->dim, tid, ok ? t.d.format : 0, ok && hv && vv.set_format ? vv.format : 0, ok && hv && vv.set_swizzle ? "view " : ok && t.set_swz ? "tex " : "-", ok && t.set_swz ? (unsigned)t.swz : 0,
+        x ? (int)x->fmt : 0, x ? (unsigned)x->aspect : 0, x ? x->w : 0, x ? x->h : 0, x ? x->levels : 0, x ? x->layers : 0, x && x->scaled ? ", scaled" : "", att >= 0 ? (att == 8 ? ", the open pass's depth" : ", an open pass colour target") : "",
+        v ? "" : ", NO VIEW (reads the dummy)", sid, hs ? "" : "(not registered)", hs ? sp.minf : 0, hs ? sp.magf : 0, hs ? sp.cmp_mode : 0, hs ? sp.cmp_func : 0, hs ? sp.ws : 0, hs ? sp.wt : 0,
+        hs ? sp.lod_min : 0, hs ? sp.lod_max : 0, hs ? sp.lod_bias : 0, hs ? sp.border[0] : 0, hs ? sp.border[1] : 0, hs ? sp.border[2] : 0, hs ? sp.border[3] : 0);
+}
 // The last draws recorded, written by the crash handler (host/crash.c gr_crash_note) when the driver crashes in one: what it was given
 typedef struct { uint64_t n; const char *vs, *fs; int prim, count, inst, base_vertex, itype, quads, nattr; uint32_t vbm, nsets; VkBuffer ib; VkDeviceSize io; uint64_t ibuf; uint32_t attrbind; int stage; } gr_ring_ent;
 static gr_ring_ent g_ring[32]; static unsigned g_ringi;
@@ -896,6 +933,7 @@ static void stage_writes(gr_vk_cb *c, const gr_bindings *B, nr_shader *s, int st
             VkSampler smp = VK_NULL_HANDLE;
             cb_id(c, 0, tid); cb_id(c, 1, sid);
             VkImageView v = nr_tex_view(tid, r, storage, &smp, sid);
+            if (g_watch_now) watch_tex(st, r, tid, sid, v);
             if (g_logdraw) { tex_t tt; view_t vv; int hv = 0; int ok = tid && nr_treg(tid, &tt, &vv, &hv);
                 NLOG("   st %d %s: tid %d (%p) sid %d %s fmt %#x %ux%u target %d%s view fmt %#x, shader dim %d arr %d depth %d class %d", st, r->name, tid, ok ? (const void *)tt.mem : NULL, sid, v ? "view" : "DUMMY", ok ? tt.d.format : 0, ok ? tt.d.width : 0, ok ? tt.d.height : 0, ok ? tt.d.target : -1,
                      ok && hv && vv.set_format ? "(view format set)" : "", ok && hv ? vv.format : 0, r->dim, r->arrayed, r->depth, r->sclass); }
@@ -1223,7 +1261,9 @@ int gr_vk_draw(gr_vk_cb *c, const gr_draw_state *S, const gr_bindings *B, const 
     if (DC.pipe != pipe) { nrv.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe); DC.pipe = pipe; DC.sent++; } else DC.skipped++;
     g_nr_sgsr_bind = !P.scaled && nr_sgsr_on && nr_sgsr_on() && nr_res_on();   // (DM_NR_SGSR: scaled images read through their upscaled twins, gr_vk_sgsr)
     gr_sup(c, B, pr, 0);
+    g_watch_now = watch_draw(pr, &k, S);   // (DM_NR_WATCH_FS)
     WG.n = 0; for (int st = 0; st < 5; st++) stage_writes(c, B, pr->sh[st], st, VK_NULL_HANDLE); g_gsup_b = VK_NULL_HANDLE; g_nr_sgsr_bind = 0;   // (the set, when one is needed: wg_draw)
+    g_watch_now = 0;
     if (!wg_draw(c, cb, pr)) { NRED_ONCE(209, "DM_GR=2: no descriptor set for a draw: left out"); GRET0; }
     float vx = 0, vy = 0, vw = (float)P.w, vh = (float)P.h; if (S->nvp > 0) { vx = S->vp[0][0]; vy = S->vp[0][1]; vw = S->vp[0][2]; vh = S->vp[0][3]; if (P.scaled) { vx *= P.scx; vw *= P.scx; vy *= P.scy; vh *= P.scy; } }
     float dn = S->dr[0][0], df = S->dr[0][1];   // (the depth range as set, with or without a viewport: nr_exec.c; 0..1 until the game sets one)

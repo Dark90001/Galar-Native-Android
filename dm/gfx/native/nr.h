@@ -257,6 +257,7 @@ void nr_reg_tex(int id, const tex_t *t, const view_t *v);
 void nr_reg_samp(int id, const samp_par *p);
 int nr_treg(int id, tex_t *t, view_t *v, int *has_v);
 VkSampler nr_samp(int id, int nearest);
+int nr_samp_par(int id, samp_par *out);   // (diagnosis: a registered sampler's parameters, 0 none)
 VkImageView nr_tex_view(int tid, const spv_res *r, int storage, VkSampler *smp, int sid);
 nr_img *nr_tex_img(int tid);   // registered texture tid's image, no bookkeeping (NULL: none yet)   // a shader binding's view of registered texture tid (NULL: the dummy)
 VkImageView nr_dummy_view(const spv_res *r, int storage);

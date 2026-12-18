@@ -24,7 +24,7 @@
 
 **Steps:**
 
-1. Install `GalarNative-v1.1.apk` from [Releases](https://github.com/simipoB/Galar-Native-Android/releases/latest).
+1. Install the newest `GalarNative-v<version>.apk` (for example `GalarNative-v1.1.15.apk`) from [Releases](https://github.com/simipoB/Galar-Native-Android/releases/latest).
 2. Open the app and tap **Choose game files**. Pick the base game, the 1.3.2 update and any DLC (`.nsp` or `.xci`). You can pick them all at once. Compressed files (`.nsz`, `.xcz`) must be decompressed first. A dump from a Switch 2 console in one `.nup` file works too: choose it alone. It needs no keys.
 3. Tap **Choose keys** and pick your `prod.keys` (add `title.keys` if your dump needs it). Your keys stay in the app's private storage and are never uploaded.
 4. Tap **Set up the game**. Setup detects Sword or Shield from your files. When it finishes, the game starts.
@@ -76,6 +76,8 @@ Settings marked "next start" are applied the next time the game starts. ☰ → 
 | --- | --- | --- |
 | Display | Picture | 16:9, Fill, 20:9 (for widescreen mods), Widescreen (the camera made as wide as your screen; the HUD is stretched) |
 | | Upscaling | Auto, Sharp, SGSR, FSR 1, Smooth |
+| | Edge smoothing | Off, Light, Strong |
+| | Steady picture | Off, On (spots that flicker every frame are held steady) |
 | | Colour | Natural, Vibrant, Cinematic |
 | | Performance overlay | Off, On (fps, temperature, GPU, memory, battery) |
 | Performance | Graphics | Auto, High, Low, Adaptive, Lowest |
@@ -89,19 +91,39 @@ Settings marked "next start" are applied the next time the game starts. ☰ → 
 | | Textures | Auto, Full, Half |
 | Controls | | Button layout, remapping, rumble, camera sensitivity, fixed or floating sticks, L3 / R3, vibrate on press, touch control size, opacity and position |
 | Mods, Cheats, Saves | | See [Mods and cheats](#mods-and-cheats) and [Saves and players](#saves-and-players) |
-| Online | Local play | Off, Solo, On, and an online room (see [Local play](#local-play)) |
+| Online | Local play | Off, Solo, On, and online play in rooms on a room server (see [Local play](#local-play)) |
 | System | | Game clock (den skip), skip the opening, Continue at once, graphics driver, language, pause or keep playing in the background, Quit, Restart |
 | About | | Version, official / unofficial build, Updates |
 
 **Auto** rates your phone's CPU, GPU and memory and picks settings to match. While you play, it keeps the frame rate steady and the phone cool. The menu shows what Auto picked. Your own choices always take priority.
 
-**Graphics driver:** use the phone's own driver, Mesa **Turnip** (Adreno) or **PanVK** (Mali), or install any driver package (`.zip`). Drivers are downloaded separately.
+**Graphics driver** (☰ → System → Graphics driver): the phone's own driver is the default and the safest choice. A driver package is optional, for speed or for a drawing problem on your phone:
 
-**Languages:** English, Español, Português, Français, 日本語 (Auto follows the phone).
+- **Adreno 6xx–8xx:** Mesa **Turnip** (often faster), or a newer Qualcomm driver package.
+- **Mali:** Mesa **PanVK**, when Arm's own driver shows a white or black screen (usually slower).
+- **Xclipse** (Exynos 2200 and newer): Mesa **RADV for Xclipse** (experimental), or a newer Samsung driver package.
+- **PowerVR:** no packages exist yet; the phone's own driver only.
+
+Choose the package's `.zip` in that menu; the app ships and downloads none. A package made for another GPU is refused. If a package does not load, fails the driver check, or closes the game twice while it starts, the app goes back to the phone's own driver by itself and the menu says why. Choosing the package again tries it again.
+
+**Languages:** English, Español, Português, Français, 日本語, 한국어 (Korean), 简体中文 (Simplified Chinese), 繁體中文 (Traditional Chinese). Auto follows the phone.
 
 ## Local play
 
-Link battles, trades and Max Raids work with nearby phones on the same Wi-Fi, or with friends anywhere through an **Online room** ([host your own server](dm/server/README.md), for example on Railway). Mods must be off. Nintendo's online services (Surprise Trade, online battles and raids) are not available.
+Link battles, trades and Max Raid Battles work as on a Switch, with:
+
+- **Phones on the same Wi-Fi:** turn on ☰ → Online → **Local play** on each phone, then use the game's own local play menus. The phones find each other by themselves.
+- **Friends anywhere, over a VPN (free, no server):** install a VPN app such as [Tailscale](https://tailscale.com) on each phone and sign in to the same network (the free plan is enough). In ☰ → Online → **Play with friends over a VPN**, enter your friend's address as the VPN app shows it (like `100.101.102.103`); they enter yours. Restart the game, then play as on the same Wi-Fi.
+- **Players anywhere, online (free):** in ☰ → Online → **Online play**, enter a room server's address and restart the game once. Then **Find rooms** lists the open rooms for this game, or **Make a room** (with a password if you like) and give your friends its code. In a room, use the game's own local link options: the others in the room are the players nearby. Works on mobile data too. Anyone can host the server for free on Cloudflare in about 5 minutes ([how](dm/server/cloudflare/README.md)), or on a PC ([dm/server](dm/server/README.md)).
+
+Good to know:
+
+- Everyone needs the same game version, and the same app version (versions from 12-17 on use a new local play protocol and don't see older ones).
+- Mods and cheats stay on in local play if you have them on: it's up to you. Play with the same mods as the others (or none): different game data can desync or crash a link battle, trade or raid.
+- Local play uses Wi-Fi or the VPN, never mobile data on its own. Online play works on any connection.
+- Anyone on the same Wi-Fi or VPN network can see your game's room, as a Switch nearby could; the game's own link codes and passwords decide who joins. A listed online room can be joined by anyone using the same server: give it a password, or make it **Code only**, to keep it to your friends. Play with people you know: their game sends data that yours reads.
+- Nintendo's online services (online trades and battles, ranked play, Mystery Gift over the internet) are not available.
+- How it works: [docs/LOCAL_PLAY.md](docs/LOCAL_PLAY.md).
 
 ## Mods and cheats
 
@@ -137,18 +159,18 @@ Only the Galaxy S25+ was tested for 1.1. Reports from other phones help a lot.
 - Frame generation is off in this release.
 - Dynamax crash on some phones (#211). If it happens to you, please attach the log.
 - Occasional short hitches during play.
-- If the new renderer misbehaves on your phone, the older engine is still included: add the line `DM_RENDERER=old` to `env.txt` in `Android/data/com.nxnative.pokemonshield/files`, then restart the game. Please also report the problem.
+- If the new renderer misbehaves on your phone, the older engine is still included: ☰ → Performance → **Graphics engine** → **Older**, then restart the game. If the game doesn't get far enough to open ☰, add the line `DM_RENDERER=old` to `env.txt` in `Android/data/com.nxnative.pokemonshield/files` (for Sword, in its `0100ABF008968000` folder there) instead. Please also report the problem.
 
 ## Reporting a problem
 
 Something not working? Start with the [troubleshooting guide](docs/TROUBLESHOOTING.md): fixes by phone type (Adreno, Mali, Xclipse, PowerVR).
 
-[Open an issue](https://github.com/simipoB/Galar-Native-Android/issues) with your phone model, GPU, Android version, the graphics driver you use, and the log:
+The issue page is closed, so ask for help elsewhere, for example in a community thread about Galar Native. Give your phone model, GPU, Android version, the graphics driver you use, and the log:
 
 - `Documents/Galar Native/Logs/PokemonSword-log.txt` or `…/PokemonShield-log.txt`
 - After a crash, attach `…-log-previous.txt` (the run before). If the Documents folder can't be written, logs go to `Download/`.
-- **Easiest:** ☰ → System → **Make a debug report** puts the logs and your phone's GPU and driver details into one ZIP in `Download/` and opens a GitHub issue with them filled in. No game files or saves are included.
-- For a slow scene, ☰ → System → **Bug reports** records a frame you can attach.
+- **Easiest:** ☰ → System → **Make a debug report** puts the logs and your phone's GPU and driver details into one ZIP in `Download/` (`PokemonShield-debug-report.zip` or `PokemonSword-…`) and shows where it saved it. No game files or saves are included.
+- For a picture problem, ☰ → System → **Capture a frame** saves the next frame as pictures and notes in `Download/` (a ZIP ending in `frame-capture.zip`). For a slow scene, **Record the frame's passes** saves a file ending in `framegraph.txt` there. Share either one with the debug report.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for more.
 

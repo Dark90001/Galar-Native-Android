@@ -726,7 +726,7 @@ VkImageView nr_view_get(nr_img *x, VkImageViewType vt, VkFormat fmt, uint32_t lv
 // x: the registration's image once nr_img_for found it (images are never dropped, so it holds until the ID is registered again; gen tells a store that raced a new registration)
 typedef struct { int ok, has_v; tex_t t; view_t v; nr_img *x; uint32_t gen; } treg_t;
 static treg_t *g_treg; static int g_ntreg;
-typedef struct { int ok; samp_par p; VkSampler s, sn; float sb; } sreg_t;   // (sb: the scale bias s / sn were made with)
+typedef struct { int ok; samp_par p; VkSampler s, sn, sx, sxn; float sb; uint8_t said; } sreg_t;   // (sb: the scale bias s / sn were made with; sx / sxn: the same without the depth compare, nr_samp_nodref; said: its log line given)
 static sreg_t *g_sreg; static int g_nsreg;
 void nr_reg_tex(int id, const tex_t *t, const view_t *v) {
     nr_init();
@@ -772,7 +772,7 @@ void nr_reg_samp(int id, const samp_par *p) {
     pthread_mutex_lock(&g_tmu);
     if (id >= g_nsreg) { int n = id + 256; g_sreg = realloc(g_sreg, n * sizeof *g_sreg); memset(g_sreg + g_nsreg, 0, (n - g_nsreg) * sizeof *g_sreg); g_nsreg = n; }
     sreg_t *e = &g_sreg[id];
-    if (!e->ok || memcmp(&e->p, p, sizeof *p)) { e->p = *p; e->ok = 1; e->s = e->sn = VK_NULL_HANDLE; }   // (the old Vulkan samplers are kept: a pending draw may hold them)
+    if (!e->ok || memcmp(&e->p, p, sizeof *p)) { e->p = *p; e->ok = 1; e->s = e->sn = e->sx = e->sxn = VK_NULL_HANDLE; e->said = 0; }   // (the old Vulkan samplers are kept: a pending draw may hold them)
     pthread_mutex_unlock(&g_tmu);
 }
 static VkSamplerAddressMode wrapm(int w) {
@@ -823,9 +823,32 @@ static VkSampler samp_make(const samp_par *p, int nearest) {
 VkSampler nr_samp(int id, int nearest) {
     VkSampler s = VK_NULL_HANDLE; pthread_mutex_lock(&g_tmu);
     if (id >= 0 && id < g_nsreg && g_sreg[id].ok) { sreg_t *e = &g_sreg[id]; float sb = samp_scale_bias();
-        if (sb != e->sb) { e->s = e->sn = VK_NULL_HANDLE; e->sb = sb; }   // (the scale moved: made again; the old ones are kept, a pending draw may hold them)
+        if (sb != e->sb) { e->s = e->sn = e->sx = e->sxn = VK_NULL_HANDLE; e->sb = sb; }   // (the scale moved: made again; the old ones are kept, a pending draw may hold them)
         VkSampler *p = nearest ? &e->sn : &e->s; if (!*p) *p = samp_make(&e->p, nearest); s = *p; }
     pthread_mutex_unlock(&g_tmu); return s;
+}
+// A depth-compare sampler read by a shader binding that is not a shadow (Dref) one. On the Switch the compare is the texture instruction's: TEX / TLD4 with .DC
+//   carry the reference and only they compare (the translator makes those Dref samples on a Depth=1 image type, r->depth); a plain TEX through a sampler whose TSC
+//   has the compare on returns the depth itself. Vulkan does the compare only for OpImage*Dref* too, but drivers have taken the sampler's compareEnable for any
+//   sample (a 0 / 1 instead of the depth). Sword / Shield's water reads its scene depth (GfLibSceneDepth) with a plain TEX to fade by depth: a 0 / 1 there makes
+//   all water as deep as its deepest (BaseColor0Constant, dark teal, opaque) - the Wild Area's "darker than on the Switch" if its sampler has the compare on.
+//   Such reads take the sampler without its compare (sx / sxn). *first: 1 the first time for this sampler (the caller logs it).
+//   DM_NR_CMP_NONDREF=keep: the game's compare kept on every read, as before
+int nr_samp_par(int id, samp_par *out) {   // (diagnosis, gr_vk.c DM_NR_WATCH_FS: a registered sampler's parameters; 0: none)
+    int ok = 0; pthread_mutex_lock(&g_tmu); if (id >= 0 && id < g_nsreg && g_sreg[id].ok) { *out = g_sreg[id].p; ok = 1; } pthread_mutex_unlock(&g_tmu); return ok; }
+static int cmp_nondref_keep(void) { static int k = -1; if (k < 0) { const char *e = getenv("DM_NR_CMP_NONDREF"); k = e && !strcmp(e, "keep"); } return k; }
+static VkSampler nr_samp_nodref(int id, int nearest, int *first, int *func) {
+    *first = 0; *func = 0;
+    if (cmp_nondref_keep()) return nr_samp(id, nearest);
+    pthread_mutex_lock(&g_tmu);
+    int cmp = id >= 0 && id < g_nsreg && g_sreg[id].ok && g_sreg[id].p.cmp_mode;
+    if (!cmp) { pthread_mutex_unlock(&g_tmu); return nr_samp(id, nearest); }
+    sreg_t *e = &g_sreg[id]; float sb = samp_scale_bias();
+    if (sb != e->sb) { e->s = e->sn = e->sx = e->sxn = VK_NULL_HANDLE; e->sb = sb; }
+    VkSampler *p = nearest ? &e->sxn : &e->sx;
+    if (!*p) { samp_par q = e->p; q.cmp_mode = 0; *p = samp_make(&q, nearest); }
+    if (!e->said) { e->said = 1; *first = 1; *func = e->p.cmp_func; }
+    VkSampler s = *p; pthread_mutex_unlock(&g_tmu); return s;
 }
 
 // ---------- Dummies: an unbound slot reads 0, as on the Switch ----------
@@ -910,7 +933,11 @@ VkImageView nr_tex_view(int tid, const spv_res *r, int storage, VkSampler *smp, 
     if (asp == VK_IMAGE_ASPECT_STENCIL_BIT && !storage) for (int i = 0; i < 4; i++) if (sw[i] >= 2 && sw[i] <= 5) sw[i] = 2;
     if (storage) for (int i = 0; i < 4; i++) sw[i] = (uint8_t)(2 + i);   // (storage views take no swizzle)
     VkImageView view = nr_view_get(x, VT[vkind(r)], f, lvl, nl, lay, nlay, sw, asp);
-    if (smp && !storage) *smp = nr_samp(sid, nr_fmt_is_int(f) || (asp & VK_IMAGE_ASPECT_STENCIL_BIT) || !fmt_linear(f));
+    if (smp && !storage) { int nearest = nr_fmt_is_int(f) || (asp & VK_IMAGE_ASPECT_STENCIL_BIT) || !fmt_linear(f);
+        if (r->depth) *smp = nr_samp(sid, nearest);
+        else { int first, func; *smp = nr_samp_nodref(sid, nearest, &first, &func);   // (a plain read: no depth compare, as the Switch's TEX without .DC)
+            if (first) { static int nsaid; if (nsaid++ < 16) NLOG("[cmp-nondref] sampler %d (compare func %d) read without a depth reference (binding %s): texture ID %d, format %d, %ux%u%s: read without the compare (DM_NR_CMP_NONDREF=keep: as before)",
+                sid, func, r->name, tid, (int)f, x->w, x->h, asp & VK_IMAGE_ASPECT_DEPTH_BIT ? ", depth" : asp & VK_IMAGE_ASPECT_STENCIL_BIT ? ", stencil" : ", colour"); } } }
     return view;
 }
 VkBufferView nr_tex_bview(int tid, int sclass) {

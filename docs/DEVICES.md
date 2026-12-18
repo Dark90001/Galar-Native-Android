@@ -1,6 +1,6 @@
 # Compatible devices
 
-Which phones and tablets run Galar Native (Pokémon Sword and Shield), from players' reports and our own tests. Last updated for **v0.67** (November 2026).
+Which phones and tablets run Galar Native (Pokémon Sword and Shield), from players' reports and our own tests. The table is from reports up to **v0.67** (November 2026). Later versions fixed several Mali, Xclipse and PowerVR problems, so a phone marked ❌ may play now: see the [troubleshooting guide](TROUBLESHOOTING.md).
 
 What matters most is the **graphics chip (GPU)**, more than the phone's brand. To find yours, look up your phone's processor: Snapdragon chips have an **Adreno** GPU, Samsung Exynos chips an **Xclipse** (or Mali on older ones), MediaTek Dimensity and Helio chips a **Mali** (some cheaper ones a PowerVR), Google Tensor G1–G4 a **Mali**, Tensor G5 a **PowerVR**.
 
@@ -8,7 +8,7 @@ What matters most is the **graphics chip (GPU)**, more than the phone's brand. T
 |---|---|
 | ✅ Plays | Plays through the game at about 30 fps |
 | 🟡 Plays with problems | Runs, but slowly or with a known bug |
-| 🔵 Plays with another driver | Doesn't run with the phone's own graphics driver, but does with a custom one (Menu → System → Graphics driver) |
+| 🔵 Plays with another driver | Doesn't run with the phone's own graphics driver, but does with a custom one (☰ → System → Graphics driver) |
 | ❌ Doesn't run yet | Crashes or shows a white screen; being worked on |
 
 **What every device needs:** Android 12 or newer, a 64-bit phone, enough free space for the game (about 15 GB once set up, more while it's being set up), and your own game dump and keys. 8 GB of RAM or more is best; HD texture mods need 12 GB.
@@ -17,7 +17,7 @@ What matters most is the **graphics chip (GPU)**, more than the phone's brand. T
 
 | Device | Chip | GPU | Status | Notes |
 |---|---|---|---|---|
-| Samsung Galaxy S25+ | Snapdragon 8 Elite | Adreno 830 | ✅ Plays | Our test phone. 30 fps; 60 fps option; frame generation up to 4x (120 fps on its screen) |
+| Samsung Galaxy S25+ | Snapdragon 8 Elite | Adreno 830 | ✅ Plays | Our test phone. 40 fps on Auto (120 Hz screen); Turbo and Frame rate 60 go up to 60 fps. Frame generation is off in current versions |
 | POCO F6 | Snapdragon 8s Gen 3 | Adreno 735 | ✅ Plays | Played through the story ([#144](https://github.com/simipoB/Galar-Native-Android/issues/144): credits freeze fixed in v0.67) |
 | Samsung Galaxy S23 | Snapdragon 8 Gen 2 | Adreno 740 | ✅ Plays | Some menus stretch with "Faster rendering" on ([#139](https://github.com/simipoB/Galar-Native-Android/issues/139)); leave it off |
 | Motorola Edge 50 | Snapdragon 7 Gen 1 | Adreno 644 | ✅ Plays | Runs well at the lowest graphics setting ([#143](https://github.com/simipoB/Galar-Native-Android/issues/143)) |
@@ -37,7 +37,7 @@ What matters most is the **graphics chip (GPU)**, more than the phone's brand. T
 
 ## Mali (MediaTek Dimensity / Helio, Google Tensor G1–G4)
 
-Arm's own Mali graphics driver either closes the game a few frames in or draws it white. We're tracking that down with players' help ([#158](https://github.com/simipoB/Galar-Native-Android/issues/158): if you have a Mali phone, the test there takes a minute). Until then, the newer Malis can play with **faux123's PanVK** driver; the older ones (G57, G68, G77, G78, G52) with **FristOneRR's PanVK**, which the app suggests itself.
+In these reports, Arm's own Mali graphics driver either closed the game a few frames in or drew it white. If that still happens on your phone, the newer Malis can play with **faux123's PanVK** driver; the older ones (G57, G68, G77, G78, G52) with **FristOneRR's PanVK**, which the app suggests itself.
 
 | Device | Chip | GPU | Status | Notes |
 |---|---|---|---|---|
@@ -61,4 +61,4 @@ Arm's own Mali graphics driver either closes the game a few frames in or draws i
 
 ## Your device isn't listed?
 
-Try it and tell us: open an [issue](https://github.com/simipoB/Galar-Native-Android/issues) with your phone's name, its chip and GPU, the app version, and whether it plays. If it doesn't, attach `PokemonShield-log-previous.txt` (or `PokemonSword-…`) from your Download folder. That's how this list grows.
+The issue page is closed. If it doesn't play and you ask for help, for example in a community thread about Galar Native, give your phone's name, its chip and GPU and the app version, and make a debug report (☰ → System → **Make a debug report**: a ZIP in `Download/`). The logs are also in `Documents/Galar Native/Logs/`: after a crash, `PokemonShield-log-previous.txt` (or `PokemonSword-…`) is the run that crashed.
